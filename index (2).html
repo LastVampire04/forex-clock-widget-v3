@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0d0d0d">
+    <meta name="description" content="Forex Trading Clock Widget">
+    <link rel="manifest" href="manifest.json">
+    <title>Forex Clock</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0d0d0d;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Main Container */
+        .app {
+            width: 100%;
+            height: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 16px;
+            padding-top: max(16px, env(safe-area-inset-top));
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+            background: #0d0d0d;
+        }
+
+        /* Clock Section */
+        .clock-box {
+            background: #161616;
+            border-radius: 24px;
+            padding: 24px 20px;
+            margin-bottom: 16px;
+            box-shadow: 
+                inset 3px 3px 6px #0a0a0a,
+                inset -3px -3px 6px #1f1f1f;
+        }
+
+        .time {
+            font-family: 'Orbitron', monospace;
+            font-size: 52px;
+            font-weight: 700;
+            text-align: center;
+            color: #e8e8e8;
+            letter-spacing: 3px;
+            line-height: 1;
+        }
+
+        .time .sec {
+            font-size: 20px;
+            color: #666;
+            vertical-align: super;
+            margin-left: 2px;
+        }
+
+        .time .ampm {
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 500;
+            color: #777;
+            margin-left: 8px;
+            letter-spacing: 1px;
+        }
+
+        .date {
+            text-align: center;
+            color: #555;
+            font-size: 13px;
+            margin-top: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .tz {
+            text-align: center;
+            color: #444;
+            font-size: 11px;
+            margin-top: 4px;
+            letter-spacing: 1px;
+        }
+
+        /* Sessions Title */
+        .title {
+            color: #444;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        /* Sessions Grid */
+        .sessions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .card {
+            background: #161616;
+            border-radius: 18px;
+            padding: 16px 14px;
+            box-shadow: 
+                3px 3px 8px #0a0a0a,
+                -3px -3px 8px #1e1e1e;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        .card:active {
+            transform: scale(0.97);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 18px 18px 0 0;
+            background: var(--color);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .card.on::before {
+            opacity: 1;
+        }
+
+        .card.on {
+            box-shadow: 
+                3px 3px 8px #0a0a0a,
+                -3px -3px 8px #1e1e1e,
+                0 0 16px var(--glow);
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .card-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #777;
+        }
+
+        .card.on .card-name {
+            color: #e0e0e0;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #333;
+        }
+
+        .card.on .dot {
+            background: var(--color);
+            box-shadow: 0 0 10px var(--color);
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .card-time {
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            color: #555;
+            letter-spacing: 0.5px;
+        }
+
+        .card-status {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 8px;
+            color: #444;
+        }
+
+        .card.on .card-status {
+            color: var(--color);
+        }
+
+        /* Session Colors */
+        .card.sydney { --color: #00d4aa; --glow: rgba(0, 212, 170, 0.15); }
+        .card.tokyo { --color: #ff6b6b; --glow: rgba(255, 107, 107, 0.15); }
+        .card.london { --color: #4dabf7; --glow: rgba(77, 171, 247, 0.15); }
+        .card.newyork { --color: #ffd43b; --glow: rgba(255, 212, 59, 0.15); }
+
+        /* Overlap Section */
+        .overlap {
+            margin-top: 14px;
+            background: #161616;
+            border-radius: 14px;
+            padding: 14px;
+            box-shadow: inset 2px 2px 5px #0a0a0a, inset -2px -2px 5px #1c1c1c;
+        }
+
+        .overlap-title {
+            font-size: 9px;
+            color: #444;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .overlap-text {
+            font-size: 13px;
+            color: #666;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .overlap-text.hot {
+            color: #ffd43b;
+        }
+
+        /* Market Status */
+        .status {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            padding: 12px;
+            background: #161616;
+            border-radius: 12px;
+            box-shadow: inset 2px 2px 5px #0a0a0a, inset -2px -2px 5px #1c1c1c;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #2ecc71;
+            animation: blink 1.2s infinite;
+        }
+
+        .status-dot.off {
+            background: #e74c3c;
+            animation: none;
+        }
+
+        .status-text {
+            font-size: 11px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.92);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+            padding: 20px;
+        }
+
+        .modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-box {
+            background: #181818;
+            border-radius: 28px;
+            padding: 28px 24px;
+            width: 100%;
+            max-width: 360px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            transform: scale(0.9);
+            transition: transform 0.25s ease;
+            position: relative;
+        }
+
+        .modal.show .modal-box {
+            transform: scale(1);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            width: 36px;
+            height: 36px;
+            background: #222;
+            border-radius: 50%;
+            border: none;
+            color: #666;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:active {
+            background: #2a2a2a;
+            color: #fff;
+        }
+
+        .modal-head {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .modal-flag {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .modal-name {
+            font-size: 22px;
+            font-weight: 600;
+            color: #e8e8e8;
+            margin-bottom: 4px;
+        }
+
+        .modal-tz {
+            font-size: 12px;
+            color: #555;
+            letter-spacing: 2px;
+        }
+
+        .modal-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 12px 14px;
+            background: #141414;
+            border-radius: 14px;
+            box-shadow: inset 2px 2px 5px #0a0a0a, inset -2px -2px 5px #1c1c1c;
+        }
+
+        .modal-label {
+            font-size: 11px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .modal-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            color: #888;
+        }
+
+        .modal-countdown {
+            text-align: center;
+            margin-top: 20px;
+            padding: 20px;
+            background: #141414;
+            border-radius: 20px;
+            box-shadow: inset 3px 3px 8px #0a0a0a, inset -3px -3px 8px #1c1c1c;
+        }
+
+        .modal-cd-label {
+            font-size: 10px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .modal-cd-time {
+            font-family: 'Orbitron', monospace;
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--mcolor, #e8e8e8);
+            letter-spacing: 2px;
+        }
+
+        .modal-cd-text {
+            font-size: 11px;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        .modal-progress {
+            margin-top: 14px;
+            height: 6px;
+            background: #1a1a1a;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .modal-bar {
+            height: 100%;
+            background: var(--mcolor, #4dabf7);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Modal Colors */
+        .modal-box.sydney { --mcolor: #00d4aa; }
+        .modal-box.tokyo { --mcolor: #ff6b6b; }
+        .modal-box.london { --mcolor: #4dabf7; }
+        .modal-box.newyork { --mcolor: #ffd43b; }
+
+        /* Small screens */
+        @media (max-height: 640px) {
+            .app { padding: 12px; }
+            .clock-box { padding: 18px 16px; margin-bottom: 12px; }
+            .time { font-size: 42px; }
+            .sessions { gap: 10px; }
+            .card { padding: 12px 10px; }
+            .overlap, .status { margin-top: 10px; padding: 10px; }
+        }
+
+        /* Very small screens */
+        @media (max-height: 560px) {
+            .clock-box { padding: 14px 12px; margin-bottom: 10px; }
+            .time { font-size: 36px; }
+            .time .sec { font-size: 16px; }
+            .date { font-size: 11px; margin-top: 6px; }
+            .title { margin-bottom: 8px; }
+            .card { padding: 10px 8px; border-radius: 14px; }
+            .card-name { font-size: 12px; }
+            .card-time { font-size: 10px; }
+            .card-status { font-size: 9px; margin-top: 6px; }
+        }
+
+        /* Tall screens */
+        @media (min-height: 800px) {
+            .clock-box { padding: 32px 28px; margin-bottom: 24px; }
+            .time { font-size: 60px; }
+            .sessions { gap: 16px; }
+            .card { padding: 20px 18px; }
+            .overlap, .status { margin-top: 18px; padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Clock -->
+        <div class="clock-box">
+            <div class="time">
+                <span id="hr">12</span>:<span id="mn">00</span><span class="sec" id="sc">00</span>
+                <span class="ampm" id="ap">AM</span>
+            </div>
+            <div class="date" id="dt">Monday, January 1</div>
+            <div class="tz" id="tz">UTC +07:00</div>
+        </div>
+
+        <!-- Sessions -->
+        <div class="title">Market Sessions</div>
+        <div class="sessions">
+            <div class="card sydney" data-s="sydney">
+                <div class="card-head">
+                    <span class="card-name">🇦🇺 Sydney</span>
+                    <div class="dot"></div>
+                </div>
+                <div class="card-time">22:00 - 07:00 UTC</div>
+                <div class="card-status">Closed</div>
+            </div>
+
+            <div class="card tokyo" data-s="tokyo">
+                <div class="card-head">
+                    <span class="card-name">🇯🇵 Tokyo</span>
+                    <div class="dot"></div>
+                </div>
+                <div class="card-time">00:00 - 09:00 UTC</div>
+                <div class="card-status">Closed</div>
+            </div>
+
+            <div class="card london" data-s="london">
+                <div class="card-head">
+                    <span class="card-name">🇬🇧 London</span>
+                    <div class="dot"></div>
+                </div>
+                <div class="card-time">08:00 - 17:00 UTC</div>
+                <div class="card-status">Closed</div>
+            </div>
+
+            <div class="card newyork" data-s="newyork">
+                <div class="card-head">
+                    <span class="card-name">🇺🇸 New York</span>
+                    <div class="dot"></div>
+                </div>
+                <div class="card-time">13:00 - 22:00 UTC</div>
+                <div class="card-status">Closed</div>
+            </div>
+        </div>
+
+        <!-- Overlap -->
+        <div class="overlap">
+            <div class="overlap-title">Session Overlap</div>
+            <div class="overlap-text" id="olap">No overlap</div>
+        </div>
+
+        <!-- Status -->
+        <div class="status">
+            <div class="status-dot" id="sdot"></div>
+            <span class="status-text" id="stxt">Market Open</span>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-box" id="mbox">
+            <button class="modal-close" id="mclose">✕</button>
+            <div class="modal-head">
+                <span class="modal-flag" id="mflag">🇦🇺</span>
+                <div class="modal-name" id="mname">Sydney</div>
+                <div class="modal-tz" id="mtz">UTC +10:00</div>
+            </div>
+            <div class="modal-row">
+                <span class="modal-label">Start Time</span>
+                <span class="modal-value" id="mstart">22:00 UTC</span>
+            </div>
+            <div class="modal-row">
+                <span class="modal-label">End Time</span>
+                <span class="modal-value" id="mend">07:00 UTC</span>
+            </div>
+            <div class="modal-row">
+                <span class="modal-label">Duration</span>
+                <span class="modal-value" id="mdur">9 hours</span>
+            </div>
+            <div class="modal-row">
+                <span class="modal-label">Your Local Time</span>
+                <span class="modal-value" id="mlocal">5:00 AM - 2:00 PM</span>
+            </div>
+            <div class="modal-countdown">
+                <div class="modal-cd-label" id="mcdlabel">Time Until Opens</div>
+                <div class="modal-cd-time" id="mcdtime">05:23:45</div>
+                <div class="modal-cd-text" id="mcdtext">Opening in</div>
+                <div class="modal-progress">
+                    <div class="modal-bar" id="mbar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const S = {
+            sydney: { s: 22, e: 7, name: 'Sydney', flag: '🇦🇺', tz: 'UTC +10:00 / +11:00', dur: '9 hours' },
+            tokyo: { s: 0, e: 9, name: 'Tokyo', flag: '🇯🇵', tz: 'UTC +09:00', dur: '9 hours' },
+            london: { s: 8, e: 17, name: 'London', flag: '🇬🇧', tz: 'UTC +00:00 / +01:00', dur: '9 hours' },
+            newyork: { s: 13, e: 22, name: 'New York', flag: '🇺🇸', tz: 'UTC -05:00 / -04:00', dur: '9 hours' }
+        };
+
+        let cur = null, intv = null;
+
+        const $ = id => document.getElementById(id);
+        const pad = n => String(n).padStart(2, '0');
+
+        function isOn(ses, h) {
+            return ses.s < ses.e ? (h >= ses.s && h < ses.e) : (h >= ses.s || h < ses.e);
+        }
+
+        function tick() {
+            const now = new Date();
+            const utcH = now.getUTCHours();
+            let h = now.getHours();
+            const m = now.getMinutes();
+            const s = now.getSeconds();
+            const ap = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+
+            $('hr').textContent = pad(h);
+            $('mn').textContent = pad(m);
+            $('sc').textContent = pad(s);
+            $('ap').textContent = ap;
+
+            const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            $('dt').textContent = `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
+
+            const off = -now.getTimezoneOffset();
+            const offH = Math.floor(Math.abs(off) / 60);
+            const offM = Math.abs(off) % 60;
+            const offS = off >= 0 ? '+' : '-';
+            $('tz').textContent = `UTC ${offS}${pad(offH)}:${pad(offM)}`;
+
+            const wknd = now.getUTCDay() === 0 || now.getUTCDay() === 6;
+            let active = [];
+
+            document.querySelectorAll('.card').forEach(c => {
+                const key = c.dataset.s;
+                const ses = S[key];
+                const on = !wknd && isOn(ses, utcH);
+                c.classList.toggle('on', on);
+                c.querySelector('.card-status').textContent = wknd ? 'Weekend' : (on ? 'Open' : 'Closed');
+                if (on) active.push(key);
+            });
+
+            const olap = $('olap');
+            if (active.length >= 2) {
+                olap.textContent = active.map(k => S[k].name).join(' + ') + ' Overlap';
+                olap.classList.add('hot');
+            } else if (active.length === 1) {
+                olap.textContent = S[active[0]].name + ' Active';
+                olap.classList.remove('hot');
+            } else {
+                olap.textContent = wknd ? 'Markets Closed (Weekend)' : 'Low Volume Period';
+                olap.classList.remove('hot');
+            }
+
+            const sdot = $('sdot');
+            const stxt = $('stxt');
+            if (wknd) {
+                sdot.classList.add('off');
+                stxt.textContent = 'Markets Closed';
+            } else if (active.length > 0) {
+                sdot.classList.remove('off');
+                stxt.textContent = 'Markets Open';
+            } else {
+                sdot.classList.remove('off');
+                stxt.textContent = 'Low Activity';
+            }
+        }
+
+        function openModal(key) {
+            cur = key;
+            const ses = S[key];
+            const mbox = $('mbox');
+            mbox.className = 'modal-box ' + key;
+
+            $('mflag').textContent = ses.flag;
+            $('mname').textContent = ses.name;
+            $('mtz').textContent = ses.tz;
+            $('mstart').textContent = pad(ses.s) + ':00 UTC';
+            $('mend').textContent = pad(ses.e) + ':00 UTC';
+            $('mdur').textContent = ses.dur;
+
+            updateCountdown();
+            $('modal').classList.add('show');
+
+            if (intv) clearInterval(intv);
+            intv = setInterval(updateCountdown, 1000);
+        }
+
+        function closeModal() {
+            $('modal').classList.remove('show');
+            cur = null;
+            if (intv) { clearInterval(intv); intv = null; }
+        }
+
+        function updateCountdown() {
+            if (!cur) return;
+            const ses = S[cur];
+            const now = new Date();
+            const utcH = now.getUTCHours();
+            const wknd = now.getUTCDay() === 0 || now.getUTCDay() === 6;
+            const on = !wknd && isOn(ses, utcH);
+
+            // Local time conversion
+            const off = -now.getTimezoneOffset();
+            const localStart = (ses.s * 60 + off) / 60;
+            const localEnd = (ses.e * 60 + off) / 60;
+            
+            function to12(h) {
+                h = ((h % 24) + 24) % 24;
+                const ap = h >= 12 ? 'PM' : 'AM';
+                return (h % 12 || 12) + ':00 ' + ap;
+            }
+            $('mlocal').textContent = to12(localStart) + ' - ' + to12(localEnd);
+
+            let start = new Date(now);
+            start.setUTCHours(ses.s, 0, 0, 0);
+            let end = new Date(now);
+            end.setUTCHours(ses.e, 0, 0, 0);
+
+            if (ses.s > ses.e) {
+                if (utcH < ses.e) start.setDate(start.getDate() - 1);
+                else end.setDate(end.getDate() + 1);
+            }
+
+            const durMs = ses.s < ses.e ? (ses.e - ses.s) * 3600000 : (24 - ses.s + ses.e) * 3600000;
+
+            function fmt(ms) {
+                if (ms < 0) ms = 0;
+                const h = Math.floor(ms / 3600000);
+                const m = Math.floor((ms % 3600000) / 60000);
+                const s = Math.floor((ms % 60000) / 1000);
+                return `${pad(h)}:${pad(m)}:${pad(s)}`;
+            }
+
+            if (wknd) {
+                $('mcdlabel').textContent = 'Market Closed';
+                $('mcdtime').textContent = 'Weekend';
+                $('mcdtext').textContent = 'Trading resumes Monday';
+                $('mbar').style.width = '0%';
+            } else if (on) {
+                const left = end - now;
+                $('mcdlabel').textContent = 'Time Until Close';
+                $('mcdtime').textContent = fmt(left);
+                $('mcdtext').textContent = 'Closing in';
+                const prog = Math.min(((now - start) / durMs) * 100, 100);
+                $('mbar').style.width = prog + '%';
+            } else {
+                let next = new Date(start);
+                if (now > start) next.setDate(next.getDate() + 1);
+                const left = next - now;
+                $('mcdlabel').textContent = 'Time Until Opens';
+                $('mcdtime').textContent = fmt(left);
+                $('mcdtext').textContent = 'Opening in';
+                $('mbar').style.width = '0%';
+            }
+        }
+
+        // Event listeners
+        document.querySelectorAll('.card').forEach(c => {
+            c.addEventListener('click', () => openModal(c.dataset.s));
+        });
+
+        $('mclose').addEventListener('click', closeModal);
+        $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+        // Start clock
+        tick();
+        setInterval(tick, 1000);
+
+        // PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>

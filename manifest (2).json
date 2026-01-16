@@ -1,0 +1,22 @@
+{
+  "name": "Forex Clock Widget",
+  "short_name": "Forex Clock",
+  "description": "Track global forex market sessions with live clock",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d0d0d",
+  "theme_color": "#0d0d0d",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230d0d0d'/%3E%3Ctext x='96' y='120' font-family='Orbitron' font-size='48' fill='%23e0e0e0' text-anchor='middle' font-weight='bold'%3E12:00%3C/text%3E%3Ctext x='96' y='160' font-family='Inter' font-size='16' fill='%234dabf7' text-anchor='middle'%3EFOREX%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%230d0d0d'/%3E%3Ctext x='256' y='320' font-family='Orbitron' font-size='120' fill='%23e0e0e0' text-anchor='middle' font-weight='bold'%3E12:00%3C/text%3E%3Ctext x='256' y='420' font-family='Inter' font-size='48' fill='%234dabf7' text-anchor='middle'%3EFOREX CLOCK%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
